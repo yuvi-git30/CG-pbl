@@ -1,0 +1,155 @@
+
+#include <graphics.h>
+#include <conio.h>
+#include <stdlib.h>
+#include <math.h>
+#include <time.h>
+
+// -------------------- Helper Functions ----------------------
+
+void drawRain(int width, int height) {
+    setcolor(LIGHTCYAN);
+    for (int i = 0; i < 150; i++) {
+        int x = rand() % width;
+        int y = rand() % height;
+        line(x, y, x + 2, y + 10);
+    }
+}
+
+void drawSky(int width, int height) {
+    for (int i = 0; i < height / 2; i++) {
+        setcolor(LIGHTBLUE + (i / 20) % 3);
+        line(0, i, width, i);
+    }
+}
+
+void drawGround(int width, int height) {
+    setfillstyle(SOLID_FILL, GREEN);
+    bar(0, height - 100, width, height);
+}
+
+void drawSun(int x, int y, int radius) {
+    setfillstyle(SOLID_FILL, YELLOW);
+    fillellipse(x, y, radius, radius);
+}
+
+void drawCloud(int x, int y) {
+    setfillstyle(SOLID_FILL, WHITE);
+    fillellipse(x, y, 40, 25);
+    fillellipse(x + 30, y + 5, 35, 20);
+    fillellipse(x - 30, y + 5, 30, 20);
+}
+
+void drawRainbow(int cx, int cy, int currentRadius, int maxRadius) {
+    int colors[7] = {RED, BROWN, YELLOW, GREEN, BLUE, MAGENTA, LIGHTMAGENTA};
+    int thickness = maxRadius / 9;
+
+    for (int i = 0; i < 7; i++) {
+        int radius = currentRadius - i * thickness;
+        if (radius > 0) {
+            setcolor(colors[i]);
+            setfillstyle(SOLID_FILL, colors[i]);
+            pieslice(cx, cy, 0, 180, radius);
+        }
+    }
+}
+
+void drawZero(int x, int y, int width, int height) {
+    setcolor(WHITE);
+    setfillstyle(SOLID_FILL, WHITE);
+    ellipse(x, y, 0, 360, width, height);
+    setfillstyle(SOLID_FILL, BLACK);
+    fillellipse(x, y, width - 8, height - 8);
+}
+
+// -------------------- MAIN PROGRAM ----------------------
+
+int main() {
+    int gd = DETECT, gm;
+    initgraph(&gd, &gm, "");
+    srand(time(0));
+
+    int width = getmaxx();
+    int height = getmaxy();
+    int cx = width / 2;
+    int cy = height - 100;
+    int maxRadius = width / 3;
+
+    settextstyle(4, 0, 4);
+    setcolor(WHITE);
+    outtextxy(width / 2 - 250, 30, "RAINBOW FORMATION AFTER RAIN");
+    delay(1500);
+
+    // Create two pages for double buffering
+    int pages[2] = {0, 1};
+    int current = 0;
+
+    // -------------------- PHASE 1: RAINING --------------------
+    for (int frame = 0; frame < 60; frame++) {
+        setactivepage(pages[current]);
+        setvisualpage(pages[1 - current]);
+        cleardevice();
+
+        drawSky(width, height);
+        drawRain(width, height - 100);
+        drawGround(width, height);
+
+        setcolor(WHITE);
+        outtextxy(50, 50, "Rain is falling...");
+        delay(60);
+        current = 1 - current;
+    }
+
+    // -------------------- PHASE 2: SUN APPEARS --------------------
+    for (int frame = 0; frame < 40; frame++) {
+        setactivepage(pages[current]);
+        setvisualpage(pages[1 - current]);
+        cleardevice();
+
+        drawSky(width, height);
+        drawSun(width - 120, 100, 40);
+        drawCloud(150 + frame / 2, 100);
+        drawCloud(300 + frame / 3, 120);
+        drawGround(width, height);
+
+        outtextxy(50, 50, "Rain stopped, sun appears...");
+        delay(60);
+        current = 1 - current;
+    }
+
+    // -------------------- PHASE 3: RAINBOW FORMS --------------------
+    for (int r = 50; r <= maxRadius; r += 10) {
+        setactivepage(pages[current]);
+        setvisualpage(pages[1 - current]);
+        cleardevice();
+
+        drawSky(width, height);
+        drawSun(width - 120, 100, 40);
+        drawCloud(180, 100);
+        drawCloud(350, 120);
+        drawGround(width, height);
+        drawRainbow(cx, cy, r, maxRadius);
+
+        outtextxy(50, 50, "Rainbow forming after rain...");
+        delay(100);
+        current = 1 - current;
+    }
+
+    // -------------------- PHASE 4: ZERO FORMATION --------------------
+    cleardevice();
+    drawSky(width, height);
+    drawGround(width, height);
+    drawSun(width - 120, 100, 40);
+    drawCloud(250, 120);
+    drawRainbow(cx, cy, maxRadius, maxRadius);
+
+    setcolor(WHITE);
+    settextstyle(4, 0, 4);
+    outtextxy(width / 2 - 60, 100, "ZERO FORMATION");
+    drawZero(width / 2, height / 2 + 50, 40, 60);
+
+    outtextxy(100, height - 40, "Press any key to exit...");
+    getch();
+    closegraph();
+    return 0;
+}
